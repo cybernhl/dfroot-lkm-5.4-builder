@@ -39,7 +39,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu clang-11 lld-11 llvm binutils curl tar
-          clang-11 --version
+          # Create PATH symlinks for LLVM 11 toolchain (ld.lld, clang, llvm-objcopy)
+          sudo ln -sf /usr/bin/clang-11 /usr/bin/clang
+          sudo ln -sf /usr/bin/ld.lld-11 /usr/bin/ld.lld
+          sudo ln -sf /usr/bin/llvm-objcopy-11 /usr/bin/llvm-objcopy || true
+          clang --version
+          ld.lld --version
 
       - name: Fetch Linux Kernel Source (${{ matrix.kernel_version }})
         run: |
@@ -51,13 +56,13 @@ jobs:
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
           # Align vermagic string
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
-          make ARCH=arm64 CC=clang-11 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
-          make ARCH=arm64 CC=clang-11 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
 
       - name: Compile DFRoot LKM Module
         run: |
           cd ${{ github.workspace }}/lkm
-          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang-11 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
               -R .comment -R .note.gnu.property \
