@@ -35,18 +35,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Build Toolchain Dependencies
+      - name: Install Toolchain Dependencies (Clang 11 & AArch64 Cross GCC)
         run: |
           sudo apt-get update
-          sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu llvm objcopy curl tar
-
-      - name: Download Android Clang 11.0.2 (r383902b1)
-        run: |
-          mkdir -p /tmp/clang-11
-          echo "Fetching Android Clang 11.0.2 prebuilt..."
-          curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r383902b1.tar.gz" | tar -xz -C /tmp/clang-11 || \
-          curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/android11-release/clang-r383902b1.tar.gz" | tar -xz -C /tmp/clang-11
-          /tmp/clang-11/bin/clang --version
+          sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu clang-11 lld-11 llvm objcopy curl tar
+          clang-11 --version
 
       - name: Fetch Linux Kernel Source (${{ matrix.kernel_version }})
         run: |
@@ -58,13 +51,13 @@ jobs:
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
           # Align vermagic string
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
-          make ARCH=arm64 CC=/tmp/clang-11/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
-          make ARCH=arm64 CC=/tmp/clang-11/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+          make ARCH=arm64 CC=clang-11 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
+          make ARCH=arm64 CC=clang-11 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
 
       - name: Compile DFRoot LKM Module
         run: |
           cd ${{ github.workspace }}/lkm
-          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=/tmp/clang-11/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang-11 CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
               -R .comment -R .note.gnu.property \
