@@ -29,11 +29,19 @@ jobs:
           curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/android11-release/clang-r383902b1.tar.gz" | tar -xz -C /tmp/clang-11
           /tmp/clang-11/bin/clang --version
 
-      - name: Fetch Linux Kernel 5.4.233 Source
+      - name: Fetch Xiaomi Sunstone / Qualcomm Kernel 5.4 Source
         run: |
-          git clone --depth 1 --branch v5.4.233 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
+          echo "Cloning Xiaomi Kernel OpenSource for sunstone..."
+          if git clone --depth 1 --branch sunstone-t-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git /tmp/linux-5.4; then
+            echo "Successfully fetched MiCode sunstone-t-oss kernel source."
+          elif git clone --depth 1 --branch sunstone-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git /tmp/linux-5.4; then
+            echo "Successfully fetched MiCode sunstone-s-oss kernel source."
+          else
+            echo "MiCode branch not found directly; fetching Linux stable v5.4.233 as kernel base..."
+            git clone --depth 1 --branch v5.4.233 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
+          fi
 
-      - name: Apply Redmi 12C Sunstone Configuration
+      - name: Apply Redmi 12C Sunstone Configuration & Vermagic Alignment
         run: |
           cd /tmp/linux-5.4
           cp ${{ github.workspace }}/devices/redmi-12c/sunstone-5.4.233-config .config
