@@ -1,0 +1,61 @@
+name: Build DFRoot LKM (Kernel 5.4 Non-GKI)
+
+on:
+  push:
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build-redmi-12c:
+    name: Build Redmi 12C (sunstone - Kernel 5.4.233)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Build Toolchain Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu llvm objcopy curl tar
+
+      - name: Download Android Clang 11.0.2 (r383902b1)
+        run: |
+          mkdir -p /tmp/clang-11
+          echo "Fetching Android Clang 11.0.2 prebuilt..."
+          curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r383902b1.tar.gz" | tar -xz -C /tmp/clang-11 || \
+          curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/android11-release/clang-r383902b1.tar.gz" | tar -xz -C /tmp/clang-11
+          /tmp/clang-11/bin/clang --version
+
+      - name: Fetch Linux Kernel 5.4.233 Source
+        run: |
+          git clone --depth 1 --branch v5.4.233 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
+
+      - name: Apply Redmi 12C Sunstone Configuration
+        run: |
+          cd /tmp/linux-5.4
+          cp ${{ github.workspace }}/devices/redmi-12c/sunstone-5.4.233-config .config
+          # Align vermagic to 5.4.233-qgki-gfd9e0cbf9fc3
+          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-qgki-gfd9e0cbf9fc3"/' .config
+          make ARCH=arm64 CC=/tmp/clang-11/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
+          make ARCH=arm64 CC=/tmp/clang-11/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+
+      - name: Compile DFRoot LKM Module
+        run: |
+          cd ${{ github.workspace }}/lkm
+          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=/tmp/clang-11/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          mkdir -p ${{ github.workspace }}/bin
+          llvm-objcopy --strip-unneeded \
+              -R .comment -R .note.gnu.property \
+              -R .note.Linux -R .note.GNU-stack \
+              -R .BTF -R .BTF.base -R .llvm_addrsig \
+              dfroot.ko ${{ github.workspace }}/bin/dfroot-android11-redmi-12c-5.4.ko
+          ls -la ${{ github.workspace }}/bin/
+
+      - name: Upload Kernel Module Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dfroot-android11-redmi-12c-5.4.ko
+          path: bin/dfroot-android11-redmi-12c-5.4.ko
