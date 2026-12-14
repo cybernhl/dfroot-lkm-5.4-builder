@@ -1,9 +1,19 @@
+#include <linux/compiler.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/kmod.h>
 #include <linux/kprobes.h>
 #include <linux/module.h>
 #include <linux/namei.h>
+
+#ifndef __nocfi
+# if __has_attribute(no_sanitize)
+#  define __nocfi __attribute__((no_sanitize("cfi")))
+# else
+#  define __nocfi
+# endif
+#endif
+
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("DFRoot LKM");
 
