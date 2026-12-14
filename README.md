@@ -4,10 +4,10 @@ Automated build system and source repository for compiling `dfroot` Loadable Ker
 
 ## Supported Target Devices & Output Modules
 
-| Device | Codename / Model | Kernel Version | Output Module Name | Status |
+| Device | Codename / Model | Kernel Release (uname -r) | Output Module Name | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Xiaomi Redmi 12C** | `sunstone` / `22101317C` | `5.4.233-qgki-gfd9e0cbf9fc3` | `dfroot-android11-redmi-12c-5.4.ko` | Active |
-| **Motorola Moto G34 5G** | `fogos` / `XT2363-3` | `5.4.254-moto-00501-g81277149b75b` | `dfroot-android14-motog34-5.4.ko` | Reserved |
+| **Xiaomi Redmi 12C** | `sunstone` / `22101317C` | `5.4.233-qgki-gfd9e0cbf9fc3` | `dfroot-android11-redmi-12c-5.4.ko` | Active (Real Config Dumped) |
+| **Motorola Moto G34 5G** | `fogos` / `XT2363-3` | `5.4.274-moto-00501-g81277149b75b` | `dfroot-android14-motog34-5.4.ko` | Active (Real Config Dumped via ADB) |
 | **Sony Xperia 5 III** | `SOG05` | `5.4.210` | `dfroot-android11-xperia5iii-5.4.ko` | Reserved |
 | **Sony Xperia 10 V** | `SO-52D` | `5.4.295` | `dfroot-android13-xperia10v-5.4.ko` | Reserved |
 
