@@ -38,7 +38,7 @@ jobs:
       - name: Install Toolchain Dependencies (Clang 11 & AArch64 Cross GCC)
         run: |
           sudo apt-get update
-          sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu clang-11 lld-11 llvm objcopy curl tar
+          sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu clang-11 lld-11 llvm binutils curl tar
           clang-11 --version
 
       - name: Fetch Linux Kernel Source (${{ matrix.kernel_version }})
