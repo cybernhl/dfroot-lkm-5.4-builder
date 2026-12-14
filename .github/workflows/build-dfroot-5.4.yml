@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-redmi-12c:
-    name: Build Redmi 12C (sunstone - Kernel 5.4.233)
+    name: Build Redmi 12C (sunstone - Kernel 5.4)
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
@@ -29,15 +29,13 @@ jobs:
           curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/android11-release/clang-r383902b1.tar.gz" | tar -xz -C /tmp/clang-11
           /tmp/clang-11/bin/clang --version
 
-      - name: Fetch Xiaomi Sunstone / Qualcomm Kernel 5.4 Source
+      - name: Fetch Xiaomi Sunstone Verified Kernel Source (sunstone-u-oss)
         run: |
-          echo "Cloning Xiaomi Kernel OpenSource for sunstone..."
-          if git clone --depth 1 --branch sunstone-t-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git /tmp/linux-5.4; then
-            echo "Successfully fetched MiCode sunstone-t-oss kernel source."
-          elif git clone --depth 1 --branch sunstone-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git /tmp/linux-5.4; then
-            echo "Successfully fetched MiCode sunstone-s-oss kernel source."
+          echo "Fetching verified MiCode Xiaomi Kernel OpenSource sunstone-u-oss branch..."
+          if git clone --depth 1 --branch sunstone-u-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git /tmp/linux-5.4; then
+            echo "Successfully fetched MiCode sunstone-u-oss kernel source."
           else
-            echo "MiCode branch not found directly; fetching Linux stable v5.4.233 as kernel base..."
+            echo "Fallback: fetching Linux stable v5.4.233 kernel source..."
             git clone --depth 1 --branch v5.4.233 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
           fi
 
