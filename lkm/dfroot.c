@@ -1,4 +1,5 @@
 #include <linux/compiler.h>
+#include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/kmod.h>
@@ -76,13 +77,28 @@ static int __nocfi __init dfroot_init(void)
     static char cmd[512];
     static char *envp[] = { "PATH=/system/bin", NULL };
     static char *argv[] = { (char *)sh, "-c", cmd, NULL };
+    struct file *f_marker;
+
+    pr_info("dfroot: === dfroot_init started ===\n");
+    f_marker = filp_open("/dev/dfm0", O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (!IS_ERR(f_marker)) {
+        filp_close(f_marker, NULL);
+        pr_info("dfroot: created /dev/dfm0 marker in kernel space\n");
+    } else {
+        pr_warn("dfroot: filp_open /dev/dfm0 returned %ld\n", PTR_ERR(f_marker));
+    }
+
     snprintf(cmd, sizeof(cmd), "touch /dev/dfm0; echo -n 'u:r:init:s0' > /proc/self/attr/exec; exec %s", bootstrap);
 
     // Symbol finder
     kln_kp = (struct kprobe){ .symbol_name = "kallsyms_lookup_name" };
     if (register_kprobe(&kln_kp) < 0) {
-        pr_err("dfroot: kallsyms_lookup_name not found\n");
-        return -EINVAL;
+        pr_warn("dfroot: kallsyms_lookup_name kprobe failed, trying kallsyms_on_each_symbol\n");
+        kln_kp = (struct kprobe){ .symbol_name = "kallsyms_on_each_symbol" };
+        if (register_kprobe(&kln_kp) < 0) {
+            pr_err("dfroot: kallsyms_lookup_name and kallsyms_on_each_symbol not found\n");
+            return -EINVAL;
+        }
     }
     get_addr = (kallsyms_lookup_name_t)kln_kp.addr;
     unregister_kprobe(&kln_kp);
