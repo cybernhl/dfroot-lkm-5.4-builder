@@ -20,6 +20,7 @@ jobs:
             model_name: "Xiaomi Redmi 12C (Sunstone)"
             kernel_version: "5.4.233"
             kernel_tag: "v5.4.233"
+            device_dir: "devices/redmi-12c"
             config_file: "devices/redmi-12c/sunstone-5.4.233-config"
             localversion: "-qgki-gfd9e0cbf9fc3"
             output_ko: "dfroot-android11-redmi-12c-5.4.ko"
@@ -27,6 +28,7 @@ jobs:
             model_name: "Motorola Moto G34 5G (Fogos)"
             kernel_version: "5.4.274"
             kernel_tag: "v5.4.274"
+            device_dir: "devices/moto-g34"
             config_file: "devices/moto-g34/fogos-5.4.274-config"
             localversion: "-moto-00501-g81277149b75b"
             output_ko: "dfroot-android14-motog34-5.4.ko"
@@ -54,14 +56,17 @@ jobs:
         run: |
           cd /tmp/linux-5.4
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
-          # Align vermagic string
+          # Align vermagic string and enable CONFIG_MODVERSIONS=y
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
+          sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
+          echo "CONFIG_MODVERSIONS=y" >> .config
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
 
-      - name: Compile DFRoot LKM Module
+      - name: Compile DFRoot LKM Module with Device Module.symvers
         run: |
           cd ${{ github.workspace }}/lkm
+          cp ${{ github.workspace }}/${{ matrix.device_dir }}/Module.symvers ./Module.symvers || true
           make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
@@ -69,18 +74,6 @@ jobs:
               -R .note.Linux -R .note.GNU-stack \
               -R .BTF -R .BTF.base -R .llvm_addrsig \
               dfroot.ko ${{ github.workspace }}/bin/${{ matrix.output_ko }}
-          # Safely null out modversions in vermagic using exact-length byte replacement (preserves ELF offsets & section string table)
-          python3 -c '
-          path = "${{ github.workspace }}/bin/${{ matrix.output_ko }}"
-          with open(path, "rb") as f:
-              data = f.read()
-          old_str = b"modversions "
-          if old_str in data:
-              new_data = data.replace(old_str, b"\x00" * len(old_str), 1)
-              with open(path, "wb") as f:
-                  f.write(new_data)
-              print("Null-padded modversions from vermagic (exact length preserved) successfully!")
-          '
           ls -la ${{ github.workspace }}/bin/
 
       - name: Upload Kernel Module Artifact
