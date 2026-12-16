@@ -69,17 +69,17 @@ jobs:
               -R .note.Linux -R .note.GNU-stack \
               -R .BTF -R .BTF.base -R .llvm_addrsig \
               dfroot.ko ${{ github.workspace }}/bin/${{ matrix.output_ko }}
-          # Strip modversions from vermagic to allow seamless out-of-tree loading without populated __versions table
+          # Safely null out modversions in vermagic using exact-length byte replacement (preserves ELF offsets & section string table)
           python3 -c '
           path = "${{ github.workspace }}/bin/${{ matrix.output_ko }}"
           with open(path, "rb") as f:
               data = f.read()
           old_str = b"modversions "
           if old_str in data:
-              new_data = data.replace(old_str, b"", 1)
+              new_data = data.replace(old_str, b"\x00" * len(old_str), 1)
               with open(path, "wb") as f:
                   f.write(new_data)
-              print("Stripped modversions from vermagic successfully!")
+              print("Null-padded modversions from vermagic (exact length preserved) successfully!")
           '
           ls -la ${{ github.workspace }}/bin/
 
