@@ -20,7 +20,6 @@ jobs:
             model_name: "Xiaomi Redmi 12C (Sunstone)"
             kernel_version: "5.4.233"
             kernel_tag: "v5.4.233"
-            device_dir: "devices/redmi-12c"
             config_file: "devices/redmi-12c/sunstone-5.4.233-config"
             localversion: "-qgki-gfd9e0cbf9fc3"
             output_ko: "dfroot-android11-redmi-12c-5.4.ko"
@@ -28,7 +27,6 @@ jobs:
             model_name: "Motorola Moto G34 5G (Fogos)"
             kernel_version: "5.4.274"
             kernel_tag: "v5.4.274"
-            device_dir: "devices/moto-g34"
             config_file: "devices/moto-g34/fogos-5.4.274-config"
             localversion: "-moto-00501-g81277149b75b"
             output_ko: "dfroot-android14-motog34-5.4.ko"
@@ -52,7 +50,7 @@ jobs:
         run: |
           git clone --depth 1 --branch ${{ matrix.kernel_tag }} https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
 
-      - name: Apply Device Kernel Configuration & Vermagic Alignment
+      - name: Apply Device Kernel Configuration & Prepare Kernel Build Tree
         run: |
           cd /tmp/linux-5.4
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
@@ -61,15 +59,14 @@ jobs:
           sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
           echo "CONFIG_MODVERSIONS=y" >> .config
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+          # Run make prepare and scripts so vmlinux Module.symvers is fully generated with correct CRCs
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 prepare
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 scripts
 
-      - name: Compile DFRoot LKM Module with Device Module.symvers
+      - name: Compile DFRoot LKM Module
         run: |
-          # Copy Module.symvers to both kernel root (/tmp/linux-5.4) and module directory
-          cp ${{ github.workspace }}/${{ matrix.device_dir }}/Module.symvers /tmp/linux-5.4/Module.symvers
-          cp ${{ github.workspace }}/${{ matrix.device_dir }}/Module.symvers ${{ github.workspace }}/lkm/Module.symvers
           cd ${{ github.workspace }}/lkm
-          make -C /tmp/linux-5.4 M=$(pwd) KBUILD_EXTRA_SYMBOLS=$(pwd)/Module.symvers KBUILD_MODPOST_WARN=1 ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
               -R .comment -R .note.gnu.property \
