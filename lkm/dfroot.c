@@ -1,11 +1,11 @@
 #include <linux/compiler.h>
-#include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/kmod.h>
 #include <linux/kprobes.h>
 #include <linux/module.h>
 #include <linux/namei.h>
+#include <linux/string.h>
 
 #ifndef __nocfi
 # if __has_attribute(no_sanitize)
@@ -27,8 +27,25 @@ typedef int  (*kern_path_t)(const char *, unsigned int, struct path *);
 typedef int  (*invalidate_t)(struct address_space *);
 typedef void (*path_put_t)(const struct path *);
 typedef int  (*insn_patch_t)(void *addrs[], u32 insns[], int cnt);
+typedef int  (*kallsyms_on_each_symbol_t)(int (*fn)(void *, const char *, struct module *, unsigned long), void *data);
 
 static insn_patch_t insn_patch_text;
+
+struct find_sym_args {
+    const char *name;
+    unsigned long addr;
+};
+
+static int __nocfi find_sym_cb(void *data, const char *name, struct module *mod, unsigned long addr)
+{
+    struct find_sym_args *args = (struct find_sym_args *)data;
+    if (mod) return 0;
+    if (strcmp(name, args->name) == 0) {
+        args->addr = addr;
+        return 1;
+    }
+    return 0;
+}
 
 static __nocfi void patch_fn_ret_zero(void *fn)
 {
@@ -49,7 +66,7 @@ static __nocfi void patch_fn_ret_zero(void *fn)
 
 static int __nocfi __init dfroot_init(void)
 {
-    kallsyms_lookup_name_t get_addr;
+    kallsyms_lookup_name_t get_addr = NULL;
     kern_path_t  kern_path_fn;
     invalidate_t invalidate_fn;
     path_put_t   path_put_fn;
@@ -63,45 +80,36 @@ static int __nocfi __init dfroot_init(void)
     void *info;
     int ret;
 
-    // UMH command to run. Upstream 4.2-4.5 replaced the old
-    // "touch /dev/dfm0; rmmod oplus_* 2>/dev/null; exit 0" chain. Those rmmods
-    // tripped the Oppo/OnePlus security anti-tamper reset (our issue #21), and
-    // because `sh -c` returns the exit code of the LAST command, a failing
-    // rmmod also made the helper report "returned 256" everywhere else, which
-    // is what killed the run at the verify stage (our issue #5). The vendor
-    // hardening checks are now patched in-kernel with aarch64_insn_patch_text,
-    // the helper only touches the marker and execs bootstrap, and the call is
-    // UMH_WAIT_EXEC, so there is no child exit status left to leak.
     static const char sh[] = "/system/bin/sh";
     static const char bootstrap[] = "/data/user_de/0/df.root/bootstrap";
     static char cmd[512];
     static char *envp[] = { "PATH=/system/bin", NULL };
     static char *argv[] = { (char *)sh, "-c", cmd, NULL };
-    struct file *f_marker;
 
     pr_info("dfroot: === dfroot_init started ===\n");
-    f_marker = filp_open("/dev/dfm0", O_CREAT | O_WRONLY | O_TRUNC, 0666);
-    if (!IS_ERR(f_marker)) {
-        filp_close(f_marker, NULL);
-        pr_info("dfroot: created /dev/dfm0 marker in kernel space\n");
-    } else {
-        pr_warn("dfroot: filp_open /dev/dfm0 returned %ld\n", PTR_ERR(f_marker));
-    }
-
     snprintf(cmd, sizeof(cmd), "touch /dev/dfm0; echo -n 'u:r:init:s0' > /proc/self/attr/exec; exec %s", bootstrap);
 
     // Symbol finder
     kln_kp = (struct kprobe){ .symbol_name = "kallsyms_lookup_name" };
-    if (register_kprobe(&kln_kp) < 0) {
-        pr_warn("dfroot: kallsyms_lookup_name kprobe failed, trying kallsyms_on_each_symbol\n");
+    if (register_kprobe(&kln_kp) == 0) {
+        get_addr = (kallsyms_lookup_name_t)kln_kp.addr;
+        unregister_kprobe(&kln_kp);
+    } else {
+        pr_warn("dfroot: kallsyms_lookup_name kprobe failed, trying kallsyms_on_each_symbol fallback\n");
         kln_kp = (struct kprobe){ .symbol_name = "kallsyms_on_each_symbol" };
-        if (register_kprobe(&kln_kp) < 0) {
-            pr_err("dfroot: kallsyms_lookup_name and kallsyms_on_each_symbol not found\n");
-            return -EINVAL;
+        if (register_kprobe(&kln_kp) == 0) {
+            kallsyms_on_each_symbol_t koes_fn = (kallsyms_on_each_symbol_t)kln_kp.addr;
+            struct find_sym_args fargs = { .name = "kallsyms_lookup_name", .addr = 0 };
+            unregister_kprobe(&kln_kp);
+            koes_fn(find_sym_cb, &fargs);
+            get_addr = (kallsyms_lookup_name_t)fargs.addr;
         }
     }
-    get_addr = (kallsyms_lookup_name_t)kln_kp.addr;
-    unregister_kprobe(&kln_kp);
+
+    if (!get_addr) {
+        pr_err("dfroot: kallsyms_lookup_name not found\n");
+        return -EINVAL;
+    }
 
     insn_patch_text = (insn_patch_t)get_addr("aarch64_insn_patch_text");
     if (!insn_patch_text) {
@@ -112,8 +120,6 @@ static int __nocfi __init dfroot_init(void)
     mkln = (module_kallsyms_lookup_name_t)get_addr("module_kallsyms_lookup_name");
 
     // Invalidate page_cache for crash_dump64
-    // NOTE: this can cause issues if a process is currently executing
-    //   crash_dump64. We may want to revert to manual restore patching
     kern_path_fn  = (kern_path_t) get_addr("kern_path");
     invalidate_fn = (invalidate_t)get_addr("invalidate_inode_pages2");
     path_put_fn   = (path_put_t)  get_addr("path_put");
@@ -207,15 +213,12 @@ static int __nocfi __init dfroot_init(void)
     pr_info("dfroot: init complete, launching usermodehelper command: %s\n", cmd);
     ret = umh_exec(info, UMH_WAIT_EXEC);
     pr_info("dfroot: usermodehelper_exec returned %d\n", ret);
-    
+
     /* intentionally fail init to unload immediately; avoids triggering
      * mrdump module-loaded callbacks on MTK devices */
     return -ENODEV;
 }
 
-/* some kernels' cfi_init walks both __cfi_jt_init_module and __cfi_jt_cleanup_module
- * at load time; without a module_exit, the cleanup_module CFI jump table entry is
- * absent and cfi_init crashes in strcmp */
 static void __exit dfroot_exit(void) {}
 
 module_init(dfroot_init);
