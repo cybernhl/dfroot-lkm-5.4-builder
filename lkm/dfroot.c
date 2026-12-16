@@ -112,7 +112,15 @@ static int __nocfi __init dfroot_init(void)
         pr_info("dfroot: cleared page cache for crash_dump64\n");
     }
 
-    // Disable SELinux by patching avc_has_perm and avc_has_perm_noaudit directly
+    // Disable SELinux
+    selinux_state = (bool *)get_addr("selinux_state");
+    if (!selinux_state) {
+        pr_warn("dfroot: selinux_state not found, relying on avc patches\n");
+    } else {
+        WRITE_ONCE(*selinux_state, false);
+        pr_info("dfroot: selinux_state enforcing set to false\n");
+    }
+
     avc_fn = (void *)get_addr("avc_has_perm");
     if (!avc_fn)
         pr_err("dfroot: avc_has_perm not found, skipping\n");
