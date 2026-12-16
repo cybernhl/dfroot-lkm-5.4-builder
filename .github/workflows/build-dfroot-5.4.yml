@@ -54,7 +54,7 @@ jobs:
         run: |
           cd /tmp/linux-5.4
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
-          # Align vermagic string and keep CONFIG_MODVERSIONS=y so modpost generates __versions section
+          # Align vermagic string
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
@@ -69,6 +69,18 @@ jobs:
               -R .note.Linux -R .note.GNU-stack \
               -R .BTF -R .BTF.base -R .llvm_addrsig \
               dfroot.ko ${{ github.workspace }}/bin/${{ matrix.output_ko }}
+          # Strip modversions from vermagic to allow seamless out-of-tree loading without populated __versions table
+          python3 -c '
+          path = "${{ github.workspace }}/bin/${{ matrix.output_ko }}"
+          with open(path, "rb") as f:
+              data = f.read()
+          old_str = b"modversions "
+          if old_str in data:
+              new_data = data.replace(old_str, b"", 1)
+              with open(path, "wb") as f:
+                  f.write(new_data)
+              print("Stripped modversions from vermagic successfully!")
+          '
           ls -la ${{ github.workspace }}/bin/
 
       - name: Upload Kernel Module Artifact
