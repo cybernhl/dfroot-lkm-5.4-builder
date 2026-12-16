@@ -50,7 +50,7 @@ jobs:
         run: |
           git clone --depth 1 --branch ${{ matrix.kernel_tag }} https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
 
-      - name: Apply Device Kernel Configuration & Prepare Kernel Build Tree
+      - name: Apply Device Kernel Configuration & Build vmlinux (Complete Module.symvers)
         run: |
           cd /tmp/linux-5.4
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
@@ -59,9 +59,8 @@ jobs:
           sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
           echo "CONFIG_MODVERSIONS=y" >> .config
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
-          # Run make prepare and scripts so vmlinux Module.symvers is fully generated with correct CRCs
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 prepare
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 scripts
+          # Build vmlinux so Kbuild generates the complete Module.symvers with all symbol CRCs
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 vmlinux -j$(nproc)
 
       - name: Compile DFRoot LKM Module
         run: |
