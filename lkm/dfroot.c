@@ -188,6 +188,7 @@ static int __nocfi __init dfroot_init(void)
     // bypass CONFIG_STATIC_USERMODEHELPER_PATH="" overriding path to ""
     ((struct subprocess_info *)info)->path = sh;
 
+    pr_info("dfroot: init complete, launching usermodehelper command: %s\n", cmd);
     ret = umh_exec(info, UMH_WAIT_EXEC);
     pr_info("dfroot: usermodehelper_exec returned %d\n", ret);
     
