@@ -65,9 +65,11 @@ jobs:
 
       - name: Compile DFRoot LKM Module with Device Module.symvers
         run: |
+          # Copy Module.symvers to both kernel root (/tmp/linux-5.4) and module directory
+          cp ${{ github.workspace }}/${{ matrix.device_dir }}/Module.symvers /tmp/linux-5.4/Module.symvers
+          cp ${{ github.workspace }}/${{ matrix.device_dir }}/Module.symvers ${{ github.workspace }}/lkm/Module.symvers
           cd ${{ github.workspace }}/lkm
-          cp ${{ github.workspace }}/${{ matrix.device_dir }}/Module.symvers ./Module.symvers || true
-          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          make -C /tmp/linux-5.4 M=$(pwd) KBUILD_EXTRA_SYMBOLS=$(pwd)/Module.symvers ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
               -R .comment -R .note.gnu.property \
