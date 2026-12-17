@@ -78,7 +78,7 @@ jobs:
 
       - name: Compile DFRoot LKM Module
         run: |
-          cd ${{ github.workspace }}/lkm
+          cd ${{ github.workspace }}
           make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
