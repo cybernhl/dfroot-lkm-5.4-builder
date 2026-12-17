@@ -4,6 +4,11 @@
 #include <linux/kprobes.h>
 #include <linux/module.h>
 #include <linux/namei.h>
+
+#ifndef __nocfi
+#define __nocfi
+#endif
+
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("DFRoot LKM");
 
