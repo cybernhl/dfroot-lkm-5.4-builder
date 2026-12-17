@@ -1,21 +1,21 @@
-0xfe3c41cc  module_layout              EXPORT_SYMBOL
-0x656e4a6e  snprintf                   EXPORT_SYMBOL
-0xdcb764ad  memset                     EXPORT_SYMBOL
-0x3ce77caf  register_kprobe            EXPORT_SYMBOL_GPL
-0xeb3f8466  unregister_kprobe          EXPORT_SYMBOL_GPL
-0xa2823e32  prepare_creds              EXPORT_SYMBOL
-0x2b5b9684  commit_creds               EXPORT_SYMBOL
-0x3a5f73e6  prepare_kernel_cred        EXPORT_SYMBOL
-0x32c07799  find_task_by_vpid          EXPORT_SYMBOL_GPL
-0xf9c1f9ab  security_secctx_to_secid   EXPORT_SYMBOL
-0x24428be5  strncpy_from_user          EXPORT_SYMBOL
-0xbc2c4e1a  vfs_llseek                 EXPORT_SYMBOL
-0x6aaa02eb  probe_kernel_write         EXPORT_SYMBOL_GPL
-0xe2e0c7c6  __flush_icache_range       EXPORT_SYMBOL
-0x1762315a  iterate_dir                EXPORT_SYMBOL
-0xa4ea2038  __put_cred                 EXPORT_SYMBOL
-0x41482d8b  strndup_user               EXPORT_SYMBOL
-0xdd64e639  strscpy                    EXPORT_SYMBOL
-0xc5850110  printk                     EXPORT_SYMBOL
-0x8f678b07  __stack_chk_guard          EXPORT_SYMBOL
-0xf0fdf6cb  __stack_chk_fail           EXPORT_SYMBOL
+0xfe3c41cc	module_layout	vmlinux	EXPORT_SYMBOL
+0x656e4a6e	snprintf	vmlinux	EXPORT_SYMBOL
+0xdcb764ad	memset	vmlinux	EXPORT_SYMBOL
+0x3ce77caf	register_kprobe	vmlinux	EXPORT_SYMBOL_GPL
+0xeb3f8466	unregister_kprobe	vmlinux	EXPORT_SYMBOL_GPL
+0xa2823e32	prepare_creds	vmlinux	EXPORT_SYMBOL
+0x2b5b9684	commit_creds	vmlinux	EXPORT_SYMBOL
+0x3a5f73e6	prepare_kernel_cred	vmlinux	EXPORT_SYMBOL
+0x32c07799	find_task_by_vpid	vmlinux	EXPORT_SYMBOL_GPL
+0xf9c1f9ab	security_secctx_to_secid	vmlinux	EXPORT_SYMBOL
+0x24428be5	strncpy_from_user	vmlinux	EXPORT_SYMBOL
+0xbc2c4e1a	vfs_llseek	vmlinux	EXPORT_SYMBOL
+0x6aaa02eb	probe_kernel_write	vmlinux	EXPORT_SYMBOL_GPL
+0xe2e0c7c6	__flush_icache_range	vmlinux	EXPORT_SYMBOL
+0x1762315a	iterate_dir	vmlinux	EXPORT_SYMBOL
+0xa4ea2038	__put_cred	vmlinux	EXPORT_SYMBOL
+0x41482d8b	strndup_user	vmlinux	EXPORT_SYMBOL
+0xdd64e639	strscpy	vmlinux	EXPORT_SYMBOL
+0xc5850110	printk	vmlinux	EXPORT_SYMBOL
+0x8f678b07	__stack_chk_guard	vmlinux	EXPORT_SYMBOL
+0xf0fdf6cb	__stack_chk_fail	vmlinux	EXPORT_SYMBOL

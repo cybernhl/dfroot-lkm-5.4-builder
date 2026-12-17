@@ -73,7 +73,7 @@ jobs:
           # Override/augment with stock device Module.symvers if provided
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
-            cp -f ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-5.4/Module.symvers
+            cat ${{ github.workspace }}/${{ matrix.symvers_file }} >> /tmp/linux-5.4/Module.symvers
           fi
 
       - name: Compile DFRoot LKM Module
