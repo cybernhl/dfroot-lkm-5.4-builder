@@ -23,13 +23,22 @@ jobs:
             config_file: "devices/redmi-12c/sunstone-5.4.233-config"
             localversion: "-qgki-gfd9e0cbf9fc3"
             output_ko: "dfroot-android11-redmi-12c-5.4.ko"
-          - device: moto-g34
-            model_name: "Motorola Moto G34 5G (Fogos - 5.4.274)"
+          - device: moto-g34-274
+            model_name: "Motorola Moto G34 5G (Fogos - 5.4.274-00501)"
             kernel_version: "5.4.274"
             kernel_tag: "v5.4.274"
             config_file: "devices/moto-g34/5.4.274-moto-00501-g81277149b75b/fogos-5.4.274-config"
+            symvers_file: "devices/moto-g34/5.4.274-moto-00501-g81277149b75b/Module.symvers"
             localversion: "-moto-00501-g81277149b75b"
             output_ko: "dfroot-android14-motog34-5.4.274.ko"
+          - device: moto-g34-254-00513
+            model_name: "Motorola Moto G34 5G (Fogos - 5.4.254-00513)"
+            kernel_version: "5.4.254"
+            kernel_tag: "v5.4.254"
+            config_file: "devices/moto-g34/5.4.274-moto-00501-g81277149b75b/fogos-5.4.274-config"
+            symvers_file: "devices/moto-g34/5.4.254-moto-00513-g0ce9abe20871/Module.symvers"
+            localversion: "-moto-00513-g0ce9abe20871"
+            output_ko: "dfroot-android14-motog34-5.4.254-00513.ko"
 
     steps:
       - name: Checkout repository
@@ -61,6 +70,11 @@ jobs:
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
           # Build vmlinux so Kbuild generates the complete Module.symvers with all symbol CRCs
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 vmlinux -j$(nproc)
+          # Override/augment with stock device Module.symvers if provided
+          if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
+            echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
+            cp -f ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-5.4/Module.symvers
+          fi
 
       - name: Compile DFRoot LKM Module
         run: |
