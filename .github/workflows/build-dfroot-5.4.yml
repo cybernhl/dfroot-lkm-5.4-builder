@@ -73,13 +73,17 @@ jobs:
           # Override/augment with stock device Module.symvers if provided
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
-            cat ${{ github.workspace }}/${{ matrix.symvers_file }} >> /tmp/linux-5.4/Module.symvers
+            cp ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-5.4/Module.symvers
           fi
 
-      - name: Compile DFRoot LKM Module
+      - name: Compile DFRoot LKM Module & Align Symbol CRCs
         run: |
           cd ${{ github.workspace }}
           make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
+            echo "Aligning symbol CRCs with ${{ matrix.symvers_file }}..."
+            python3 scripts/patch_symvers.py dfroot.ko ${{ github.workspace }}/${{ matrix.symvers_file }}
+          fi
           mkdir -p ${{ github.workspace }}/bin
           llvm-objcopy --strip-unneeded \
               -R .comment -R .note.gnu.build-id -R .note.gnu.property \
