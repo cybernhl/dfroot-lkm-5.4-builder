@@ -59,7 +59,7 @@ jobs:
         run: |
           git clone --depth 1 --branch ${{ matrix.kernel_tag }} https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git /tmp/linux-5.4
 
-      - name: Apply Device Kernel Configuration & Build vmlinux (Complete Module.symvers)
+      - name: Apply Device Kernel Configuration & Prepare Kbuild (Module.symvers)
         run: |
           cd /tmp/linux-5.4
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
@@ -68,9 +68,8 @@ jobs:
           sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
           echo "CONFIG_MODVERSIONS=y" >> .config
           make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
-          # Build vmlinux so Kbuild generates the complete Module.symvers with all symbol CRCs
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 vmlinux -j$(nproc)
-          # Override/augment with stock device Module.symvers if provided
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+          # Place stock device Module.symvers before compiling out-of-tree module
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
             cp ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-5.4/Module.symvers
