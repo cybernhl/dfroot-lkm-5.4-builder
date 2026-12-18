@@ -110,32 +110,15 @@ static int __nocfi __init dfroot_init(void)
 
     // Disable SELinux
     selinux_state = (bool *)get_addr("selinux_state");
-    if (!selinux_state) {
-        pr_err("dfroot: selinux_state not found\n");
-        return -EINVAL;
+    if (selinux_state) {
+        WRITE_ONCE(selinux_state[0], false); // disabled = false
+        WRITE_ONCE(selinux_state[1], false); // enforcing = false
+        pr_info("dfroot: selinux_state set to permissive\n");
     }
-    WRITE_ONCE(*selinux_state, false);
-    pr_info("dfroot: selinux_state permissive\n");
-
-    // Some kernels ship CONFIG_SECURITY_SELINUX_DEVELOP=n, so the selinux_state
-    // write above is a no-op there — patch the SELinux checks themselves instead
-    // (both: most denials surface through the noaudit path first).
-    if (READ_ONCE(*selinux_state)) {
-        avc_fn = (void *)get_addr("avc_has_perm");
-        if (!avc_fn)
-            pr_err("dfroot: avc_has_perm not found, skipping\n");
-        else {
-            patch_fn_ret_zero(avc_fn);
-            pr_info("dfroot: avc_has_perm patched\n");
-        }
-
-        avc_noaudit_fn = (void *)get_addr("avc_has_perm_noaudit");
-        if (!avc_noaudit_fn)
-            pr_err("dfroot: avc_has_perm_noaudit not found, skipping\n");
-        else {
-            patch_fn_ret_zero(avc_noaudit_fn);
-            pr_info("dfroot: avc_has_perm_noaudit patched\n");
-        }
+    bool *selinux_enforcing = (bool *)get_addr("selinux_enforcing");
+    if (selinux_enforcing) {
+        WRITE_ONCE(*selinux_enforcing, false);
+        pr_info("dfroot: selinux_enforcing set to permissive\n");
     }
 
     // Oppo/OnePlus
