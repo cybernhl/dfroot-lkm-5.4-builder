@@ -15,7 +15,7 @@ MODULE_DESCRIPTION("DFRoot LKM");
 typedef unsigned long (*kallsyms_lookup_name_t)(const char *name);
 typedef unsigned long (*module_kallsyms_lookup_name_t)(const char *name);
 typedef void *(*umh_setup_t)(const char *path, char **argv, char **envp, gfp_t gfp,
-                             void *init, void *cleanup, void *data);
+        void *init, void *cleanup, void *data);
 typedef int (*umh_exec_t)(void *info, int wait);
 typedef int  (*kern_path_t)(const char *, unsigned int, struct path *);
 typedef int  (*invalidate_t)(struct address_space *);
@@ -103,7 +103,7 @@ static int __nocfi __init dfroot_init(void)
     if (!kern_path_fn || !invalidate_fn || !path_put_fn) {
         pr_err("dfroot: cache drop symbols missing\n");
     } else if (kern_path_fn("/apex/com.android.runtime/bin/crash_dump64",
-                            LOOKUP_FOLLOW, &p)) {
+            LOOKUP_FOLLOW, &p)) {
         pr_err("dfroot: kern_path failed for crash_dump64\n");
     } else {
         invalidate_fn(p.dentry->d_inode->i_mapping);
@@ -186,7 +186,7 @@ static int __nocfi __init dfroot_init(void)
     umh_exec  = (umh_exec_t)get_addr("call_usermodehelper_exec");
     if (!umh_setup || !umh_exec) {
         pr_err("dfroot: usermodehelper symbols missing (setup=%px exec=%px)\n",
-               umh_setup, umh_exec);
+                umh_setup, umh_exec);
         return -EINVAL;
     }
 
@@ -200,7 +200,7 @@ static int __nocfi __init dfroot_init(void)
 
     ret = umh_exec(info, UMH_WAIT_EXEC);
     pr_info("dfroot: usermodehelper_exec returned %d\n", ret);
-    
+
     /* intentionally fail init to unload immediately; avoids triggering
      * mrdump module-loaded callbacks on MTK devices */
     return -ENODEV;
