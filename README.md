@@ -18,6 +18,25 @@ Automated build system and source repository for compiling `dfroot` Loadable Ker
 | **POCO X5 5G** | `moonstone` | `5.4.191-qgki-gfb167cf72fb4` | `dfroot-xiaomi-moonstone-5.4.191.ko` | Active (Reconstructed Config/Symvers) |
 | **Redmi Note 11 Pro 5G / POCO X4 Pro 5G** | `veux` | `5.4.274-qgki-g82179e362f33` | `dfroot-xiaomi-veux-5.4.274.ko` | Active (Reconstructed Config/Symvers) |
 
+## Local macOS (OS X) Build Guide
+
+A dedicated macOS build script `./build-macos.sh` is provided in this repository to compile LKMs directly on a macOS host. It includes macOS compatibility headers (`scripts/macos/elf.h`) and automated Kbuild patching (`scripts/macos/patch_kbuild_macos.py`) to bypass macOS host-tooling header conflicts (such as missing `elf.h` and `uuid_t` redefinition).
+
+### Build Usage on macOS
+
+```bash
+# List all supported devices
+./build-macos.sh list
+
+# Build for a specific device (e.g. Moto G34 5.4.274)
+./build-macos.sh moto-g34-274
+
+# Build for all supported devices
+./build-macos.sh all
+```
+
+Output `.ko` files will be automatically generated and stripped under `bin/`.
+
 ## Compiler & CFI Alignment Requirements
 
 > **CRITICAL**: Devices with `CONFIG_CFI_CLANG=y` generate Clang-version-dependent CFI type hashes (`cfi_type_hash`). Using mismatching Clang compilers (e.g. NDK Clang r28) will trigger kernel panics upon loading/function calls.
