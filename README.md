@@ -7,9 +7,16 @@ Automated build system and source repository for compiling `dfroot` Loadable Ker
 | Device | Codename / Model | Kernel Release (uname -r) | Output Module Name | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Xiaomi Redmi 12C** | `sunstone` / `22101317C` | `5.4.233-qgki-gfd9e0cbf9fc3` | `dfroot-android11-redmi-12c-5.4.ko` | Active (Real Config Dumped) |
-| **Motorola Moto G34 5G** | `fogos` / `XT2363-3` | `5.4.274-moto-00501-g81277149b75b` | `dfroot-android14-motog34-5.4.274.ko` | Active (Real Config Dumped via ADB) |
-| **Sony Xperia 5 III** | `SOG05` | `5.4.210` | `dfroot-android11-xperia5iii-5.4.ko` | Reserved |
-| **Sony Xperia 10 V** | `SO-52D` | `5.4.295` | `dfroot-android13-xperia10v-5.4.ko` | Reserved |
+| **Motorola Moto G34 5G (5.4.274)** | `fogos` / `XT2363-3` | `5.4.274-moto-00501-g81277149b75b` | `dfroot-android14-motog34-5.4.274.ko` | Active (Real Config & Boot.img CRC Dumped) |
+| **Motorola Moto G34 5G (5.4.254-00513)** | `fogos` / `XT2363-3` | `5.4.254-moto-00513-g0ce9abe20871` | `dfroot-android14-motog34-5.4.254-00513.ko` | Active (Boot.img CRC Dumped) |
+| **Motorola Moto G34 5G (5.4.254-00509)** | `fogos` / `XT2363-3` | `5.4.254-moto-00509-g37ced30109f0` | `dfroot-android14-motog34-5.4.254-00509.ko` | Active (Real IKCONFIG & Boot.img CRC Dumped) |
+| **Motorola Moto G34 5G (5.4.249-00499)** | `fogos` / `XT2363-3` | `5.4.249-moto-00499-gf626da1d0f69` | `dfroot-android14-motog34-5.4.249-00499.ko` | Active (Real IKCONFIG & Boot.img CRC Dumped) |
+| **HONOR X9a 5G** | `RMO-NX1` | `5.4.274-qgki-g6bced53b6b8b` | `dfroot-honor-x9a-5.4.274.ko` | Active (Real Device Config Dumped) |
+| **HUAWEI P50 Pro** | `JAD-AL80` | `5.4.86-qgki-g25655b54fb05-dirty` | `dfroot-huawei-p50-pro-5.4.86.ko` | Active (Reconstructed Config/Symvers) |
+| **Sony Xperia 10 V** | `SO-52D` / `pdx235` | `5.4.295-qgki-g1da550e1d37c` | `dfroot-sony-xperia-10-v-5.4.295.ko` | Active (Reconstructed Config/Symvers) |
+| **Sony Xperia 5 III** | `SOG05` / `pdx214` | `5.4.210-qgki-g55a0c74ba38a` | `dfroot-sony-xperia-5-iii-5.4.210.ko` | Active (Reconstructed Config/Symvers) |
+| **POCO X5 5G** | `moonstone` | `5.4.191-qgki-gfb167cf72fb4` | `dfroot-xiaomi-moonstone-5.4.191.ko` | Active (Reconstructed Config/Symvers) |
+| **Redmi Note 11 Pro 5G / POCO X4 Pro 5G** | `veux` | `5.4.274-qgki-g82179e362f33` | `dfroot-xiaomi-veux-5.4.274.ko` | Active (Reconstructed Config/Symvers) |
 
 ## Compiler & CFI Alignment Requirements
 
