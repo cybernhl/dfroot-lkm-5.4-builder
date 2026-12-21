@@ -62,6 +62,15 @@ jobs:
       - name: Apply Device Kernel Configuration & Prepare Kbuild (Module.symvers)
         run: |
           cd /tmp/linux-5.4
+          # Parse kernel version (e.g. 5.4.254 -> V=5, P=4, S=254) and patch kernel Makefile
+          KVER="${{ matrix.kernel_version }}"
+          V=$(echo $KVER | cut -d. -f1)
+          P=$(echo $KVER | cut -d. -f2)
+          S=$(echo $KVER | cut -d. -f3)
+          sed -i "s/^VERSION = .*/VERSION = $V/" Makefile
+          sed -i "s/^PATCHLEVEL = .*/PATCHLEVEL = $P/" Makefile
+          sed -i "s/^SUBLEVEL = .*/SUBLEVEL = $S/" Makefile
+
           cp ${{ github.workspace }}/${{ matrix.config_file }} .config
           # Align vermagic string and enable CONFIG_MODVERSIONS=y
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
