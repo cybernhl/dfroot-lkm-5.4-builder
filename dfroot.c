@@ -51,7 +51,10 @@ static int __nocfi __init dfroot_init(void)
     struct path  p;
     umh_setup_t umh_setup;
     umh_exec_t  umh_exec;
-    bool *selinux_state;
+    struct {
+        bool disabled;
+        bool enforcing;
+    } *selinux_state;
     module_kallsyms_lookup_name_t mkln;
     struct kprobe kln_kp;
     void *avc_fn, *avc_noaudit_fn, *oplus_exe_fn, *oplus_root_fn, *defex_enforce_fn, *defex_umh_fn;
@@ -108,17 +111,40 @@ static int __nocfi __init dfroot_init(void)
         pr_info("dfroot: cleared page cache for crash_dump64\n");
     }
 
-    // Disable SELinux
-    selinux_state = (bool *)get_addr("selinux_state");
-    if (selinux_state) {
-        WRITE_ONCE(selinux_state[0], false); // disabled = false
-        WRITE_ONCE(selinux_state[1], false); // enforcing = false
-        pr_info("dfroot: selinux_state set to permissive\n");
+    // Disable SELinux. On 5.4, struct selinux_state is
+    //   bool disabled;  // offset 0
+    //   bool enforcing; // offset 1 (CONFIG_SECURITY_SELINUX_DEVELOP=y)
+    // Writing a single bool at the symbol address only cleared 'disabled' and
+    // left 'enforcing' set, so call_usermodehelper's /system/bin/sh exec was
+    // denied in the kernel domain.
+    selinux_state = (void *)get_addr("selinux_state");
+    if (!selinux_state) {
+        pr_err("dfroot: selinux_state not found\n");
+        return -EINVAL;
     }
-    bool *selinux_enforcing = (bool *)get_addr("selinux_enforcing");
-    if (selinux_enforcing) {
-        WRITE_ONCE(*selinux_enforcing, false);
-        pr_info("dfroot: selinux_enforcing set to permissive\n");
+    WRITE_ONCE(selinux_state->disabled, false);
+    WRITE_ONCE(selinux_state->enforcing, false);
+    pr_info("dfroot: selinux_state permissive\n");
+
+    // Some kernels ship CONFIG_SECURITY_SELINUX_DEVELOP=n, so the selinux_state
+    // write above is a no-op there — patch the SELinux checks themselves instead
+    // (both: most denials surface through the noaudit path first).
+    if (READ_ONCE(selinux_state->enforcing)) {
+        avc_fn = (void *)get_addr("avc_has_perm");
+        if (!avc_fn)
+            pr_err("dfroot: avc_has_perm not found, skipping\n");
+        else {
+            patch_fn_ret_zero(avc_fn);
+            pr_info("dfroot: avc_has_perm patched\n");
+        }
+
+        avc_noaudit_fn = (void *)get_addr("avc_has_perm_noaudit");
+        if (!avc_noaudit_fn)
+            pr_err("dfroot: avc_has_perm_noaudit not found, skipping\n");
+        else {
+            patch_fn_ret_zero(avc_noaudit_fn);
+            pr_info("dfroot: avc_has_perm_noaudit patched\n");
+        }
     }
 
     // Oppo/OnePlus
