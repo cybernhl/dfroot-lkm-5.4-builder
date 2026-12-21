@@ -111,7 +111,8 @@ jobs:
 
       - name: Install Toolchain Dependencies (Clang 11 & AArch64 Cross GCC)
         run: |
-          sudo apt-get update
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update || true
           sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu clang-11 lld-11 llvm binutils curl tar
           # Create PATH symlinks for LLVM 11 toolchain (ld.lld, clang, llvm-objcopy)
           sudo ln -sf /usr/bin/clang-11 /usr/bin/clang
