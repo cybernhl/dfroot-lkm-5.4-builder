@@ -7,7 +7,7 @@ Automated build system and source repository for compiling `dfroot` Loadable Ker
 | Device | Codename / Model | Kernel Release (uname -r) | Output Module Name | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Google Pixel 3** | `blueline` / `crosshatch` | `4.9.185-g15c0389f9d0d` | `dfroot-android10-pixel3-4.9.185.ko` | Active (Real Config & Symvers Dumped) |
-| **Xiaomi Redmi 12C** | `sunstone` / `22101317C` | `5.4.233-qgki-gfd9e0cbf9fc3` | `dfroot-android11-redmi-12c-5.4.ko` | Active (Real Config Dumped) |
+| **Xiaomi sunstone** | `sunstone` / `22101317C` | `5.4.233-qgki-gfd9e0cbf9fc3` | `dfroot-android13-sunstone-5.4.233.ko` | Active (Real Config & 3349 Module.symvers Dumped) |
 | **Motorola Moto G34 5G (5.4.274)** | `fogos` / `XT2363-3` | `5.4.274-moto-00501-g81277149b75b` | `dfroot-android14-motog34-5.4.274.ko` | Active (Real Config & Boot.img CRC Dumped) |
 | **Motorola Moto G34 5G (5.4.254-00513)** | `fogos` / `XT2363-3` | `5.4.254-moto-00513-g0ce9abe20871` | `dfroot-android14-motog34-5.4.254-00513.ko` | Active (Boot.img CRC Dumped) |
 | **Motorola Moto G34 5G (5.4.254-00509)** | `fogos` / `XT2363-3` | `5.4.254-moto-00509-g37ced30109f0` | `dfroot-android14-motog34-5.4.254-00509.ko` | Active (Real IKCONFIG & Boot.img CRC Dumped) |
