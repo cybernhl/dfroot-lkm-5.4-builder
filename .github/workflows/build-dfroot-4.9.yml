@@ -1,0 +1,94 @@
+name: Build DFRoot LKM (Kernel 4.9 Non-GKI)
+
+on:
+  push:
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build-dfroot-49:
+    name: Build DFRoot LKM (${{ matrix.device }} - Kernel ${{ matrix.kernel_version }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: pixel3
+            model_name: "Google Pixel 3 (Blueline/Crosshatch - 4.9.185)"
+            kernel_version: "4.9.185"
+            config_file: "devices/pixel3/pixel3-4.9.185-config"
+            symvers_file: "devices/pixel3/pixel3-4.9.185-Module.symvers"
+            localversion: "-g15c0389f9d0d"
+            output_ko: "dfroot-android10-pixel3-4.9.185.ko"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Toolchain Dependencies (Clang 11 & AArch64 Cross GCC)
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update || true
+          sudo apt-get install -y make bison flex libssl-dev bc gcc-aarch64-linux-gnu clang-11 lld-11 llvm binutils curl tar
+          # Create PATH symlinks for LLVM 11 toolchain (ld.lld, clang, llvm-objcopy)
+          sudo ln -sf /usr/bin/clang-11 /usr/bin/clang
+          sudo ln -sf /usr/bin/ld.lld-11 /usr/bin/ld.lld
+          sudo ln -sf /usr/bin/llvm-objcopy-11 /usr/bin/llvm-objcopy || true
+          clang --version
+          ld.lld --version
+
+      - name: Fetch Linux Kernel Source (${{ matrix.kernel_version }})
+        run: |
+          git clone --depth 1 --branch android11-4.9 https://android.googlesource.com/kernel/common /tmp/linux-4.9
+
+      - name: Apply Device Kernel Configuration & Prepare Kbuild (Module.symvers)
+        run: |
+          cd /tmp/linux-4.9
+          # Parse kernel version (e.g. 4.9.185 -> V=4, P=9, S=185) and patch kernel Makefile
+          KVER="${{ matrix.kernel_version }}"
+          V=$(echo $KVER | cut -d. -f1)
+          P=$(echo $KVER | cut -d. -f2)
+          S=$(echo $KVER | cut -d. -f3)
+          sed -i "s/^VERSION = .*/VERSION = $V/" Makefile
+          sed -i "s/^PATCHLEVEL = .*/PATCHLEVEL = $P/" Makefile
+          sed -i "s/^SUBLEVEL = .*/SUBLEVEL = $S/" Makefile
+
+          cp ${{ github.workspace }}/${{ matrix.config_file }} .config
+          # Align vermagic string and enable CONFIG_MODVERSIONS=y
+          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
+          sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
+          echo "CONFIG_MODVERSIONS=y" >> .config
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
+          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+          # Place stock device Module.symvers before compiling out-of-tree module
+          if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
+            echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
+            cp ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-4.9/Module.symvers
+          fi
+
+      - name: Compile DFRoot LKM Module & Align Symbol CRCs
+        run: |
+          cd ${{ github.workspace }}
+          make -C /tmp/linux-4.9 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
+            echo "Aligning symbol CRCs with ${{ matrix.symvers_file }}..."
+            python3 scripts/patch_symvers.py dfroot.ko ${{ github.workspace }}/${{ matrix.symvers_file }}
+          fi
+          mkdir -p ${{ github.workspace }}/bin
+          llvm-objcopy --strip-unneeded \
+              -R .comment -R .note.gnu.build-id -R .note.gnu.property \
+              -R .note.Linux -R .note.GNU-stack \
+              -R .BTF -R .BTF.base -R .llvm_addrsig \
+              -R .hyp.text -R .hyp.bss -R .hyp.rodata -R .hyp.event_ids \
+              -R .hyp.patchable_function_entries -R .hyp.data \
+              dfroot.ko ${{ github.workspace }}/bin/${{ matrix.output_ko }}
+          ls -la ${{ github.workspace }}/bin/
+
+      - name: Upload Kernel Module Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.output_ko }}
+          path: bin/${{ matrix.output_ko }}

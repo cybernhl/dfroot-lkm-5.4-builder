@@ -1,16 +1,18 @@
 #include <linux/init.h>
+#include <linux/kallsyms.h>
 #include <linux/kernel.h>
 #include <linux/kmod.h>
 #include <linux/kprobes.h>
 #include <linux/module.h>
 #include <linux/namei.h>
+#include <linux/version.h>
 
 #ifndef __nocfi
 #define __nocfi
 #endif
 
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("DFRoot LKM");
+MODULE_DESCRIPTION("DFRoot LKM (Support Kernel 4.9 Pixel 3 & Kernel 5.4+)");
 
 typedef unsigned long (*kallsyms_lookup_name_t)(const char *name);
 typedef unsigned long (*module_kallsyms_lookup_name_t)(const char *name);
@@ -51,25 +53,20 @@ static int __nocfi __init dfroot_init(void)
     struct path  p;
     umh_setup_t umh_setup;
     umh_exec_t  umh_exec;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0)
     struct {
         bool disabled;
         bool enforcing;
     } *selinux_state;
-    module_kallsyms_lookup_name_t mkln;
     struct kprobe kln_kp;
+#endif
+    module_kallsyms_lookup_name_t mkln;
     void *avc_fn, *avc_noaudit_fn, *oplus_exe_fn, *oplus_root_fn, *defex_enforce_fn, *defex_umh_fn;
     void *info;
     int ret;
+    bool need_avc_patch;
 
-    // UMH command to run. Upstream 4.2-4.5 replaced the old
-    // "touch /dev/dfm0; rmmod oplus_* 2>/dev/null; exit 0" chain. Those rmmods
-    // tripped the Oppo/OnePlus security anti-tamper reset (our issue #21), and
-    // because `sh -c` returns the exit code of the LAST command, a failing
-    // rmmod also made the helper report "returned 256" everywhere else, which
-    // is what killed the run at the verify stage (our issue #5). The vendor
-    // hardening checks are now patched in-kernel with aarch64_insn_patch_text,
-    // the helper only touches the marker and execs bootstrap, and the call is
-    // UMH_WAIT_EXEC, so there is no child exit status left to leak.
+    // UMH command to run.
     static const char sh[] = "/system/bin/sh";
     static const char bootstrap[] = "/data/user_de/0/df.root/bootstrap";
     static char cmd[512];
@@ -77,7 +74,20 @@ static int __nocfi __init dfroot_init(void)
     static char *argv[] = { (char *)sh, "-c", cmd, NULL };
     snprintf(cmd, sizeof(cmd), "touch /data/user_de/0/df.root/dfm0; echo -n 'u:r:init:s0' > /proc/self/attr/exec; exec %s", bootstrap);
 
-    // Symbol finder
+    /*
+     * Symbol finder:
+     * - Kernel 4.9 (Pixel 3): kallsyms_lookup_name is exported via EXPORT_SYMBOL_GPL,
+     *   so link directly without requiring kprobe lookup.
+     * - Kernel 5.4+ (GKI / Moto G34): kallsyms_lookup_name export was removed in 5.7,
+     *   so use kprobe registration fallback to find its address.
+     */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
+    get_addr = kallsyms_lookup_name;
+    if (!get_addr) {
+        pr_err("dfroot: kallsyms_lookup_name not found\n");
+        return -EINVAL;
+    }
+#else
     kln_kp = (struct kprobe){ .symbol_name = "kallsyms_lookup_name" };
     if (register_kprobe(&kln_kp) < 0) {
         pr_err("dfroot: kallsyms_lookup_name not found\n");
@@ -85,6 +95,7 @@ static int __nocfi __init dfroot_init(void)
     }
     get_addr = (kallsyms_lookup_name_t)kln_kp.addr;
     unregister_kprobe(&kln_kp);
+#endif
 
     insn_patch_text = (insn_patch_t)get_addr("aarch64_insn_patch_text");
     if (!insn_patch_text) {
@@ -94,29 +105,56 @@ static int __nocfi __init dfroot_init(void)
 
     mkln = (module_kallsyms_lookup_name_t)get_addr("module_kallsyms_lookup_name");
 
-    // Invalidate page_cache for crash_dump64
-    // NOTE: this can cause issues if a process is currently executing
-    //   crash_dump64. We may want to revert to manual restore patching
+    /*
+     * Invalidate page_cache for crash_dump64:
+     * - Android 10 (Pixel 3 / Kernel 4.9) places crash_dump64 at /system/bin/crash_dump64.
+     * - Android 12+ (Kernel 5.4+) places crash_dump64 at /apex/com.android.runtime/bin/crash_dump64.
+     */
     kern_path_fn  = (kern_path_t) get_addr("kern_path");
     invalidate_fn = (invalidate_t)get_addr("invalidate_inode_pages2");
     path_put_fn   = (path_put_t)  get_addr("path_put");
     if (!kern_path_fn || !invalidate_fn || !path_put_fn) {
         pr_err("dfroot: cache drop symbols missing\n");
-    } else if (kern_path_fn("/apex/com.android.runtime/bin/crash_dump64",
-            LOOKUP_FOLLOW, &p)) {
-        pr_err("dfroot: kern_path failed for crash_dump64\n");
     } else {
-        invalidate_fn(p.dentry->d_inode->i_mapping);
-        path_put_fn(&p);
-        pr_info("dfroot: cleared page cache for crash_dump64\n");
+        static const char *const crash_dump_paths[] = {
+            "/system/bin/crash_dump64",
+            "/apex/com.android.runtime/bin/crash_dump64",
+        };
+        bool cleared = false;
+        size_t i;
+
+        for (i = 0; i < ARRAY_SIZE(crash_dump_paths); i++) {
+            if (kern_path_fn(crash_dump_paths[i], LOOKUP_FOLLOW, &p))
+                continue;
+            invalidate_fn(p.dentry->d_inode->i_mapping);
+            path_put_fn(&p);
+            pr_info("dfroot: cleared page cache for %s\n", crash_dump_paths[i]);
+            cleared = true;
+            break;
+        }
+        if (!cleared)
+            pr_err("dfroot: kern_path failed for crash_dump64\n");
     }
 
-    // Disable SELinux. On 5.4, struct selinux_state is
-    //   bool disabled;  // offset 0
-    //   bool enforcing; // offset 1 (CONFIG_SECURITY_SELINUX_DEVELOP=y)
-    // Writing a single bool at the symbol address only cleared 'disabled' and
-    // left 'enforcing' set, so call_usermodehelper's /system/bin/sh exec was
-    // denied in the kernel domain.
+    /*
+     * Disable SELinux:
+     * - Kernel 4.9 (Pixel 3): Uses global integer variable `int selinux_enforcing`.
+     * - Kernel 5.4+ (GKI / Moto G34): Uses `struct selinux_state` with disabled & enforcing bool fields.
+     */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
+    {
+        int *selinux_enforcing = (int *)get_addr("selinux_enforcing");
+
+        if (!selinux_enforcing) {
+            pr_err("dfroot: selinux_enforcing not found\n");
+            return -EINVAL;
+        }
+        WRITE_ONCE(*selinux_enforcing, 0);
+        pr_info("dfroot: selinux_enforcing permissive (read=%d)\n",
+                READ_ONCE(*selinux_enforcing));
+        need_avc_patch = READ_ONCE(*selinux_enforcing) != 0;
+    }
+#else
     selinux_state = (void *)get_addr("selinux_state");
     if (!selinux_state) {
         pr_err("dfroot: selinux_state not found\n");
@@ -126,10 +164,10 @@ static int __nocfi __init dfroot_init(void)
     WRITE_ONCE(selinux_state->enforcing, false);
     pr_info("dfroot: selinux_state permissive\n");
 
-    // Some kernels ship CONFIG_SECURITY_SELINUX_DEVELOP=n, so the selinux_state
-    // write above is a no-op there — patch the SELinux checks themselves instead
-    // (both: most denials surface through the noaudit path first).
-    if (READ_ONCE(selinux_state->enforcing)) {
+    need_avc_patch = READ_ONCE(selinux_state->enforcing) != 0;
+#endif
+
+    if (need_avc_patch) {
         avc_fn = (void *)get_addr("avc_has_perm");
         if (!avc_fn)
             pr_err("dfroot: avc_has_perm not found, skipping\n");
@@ -196,7 +234,7 @@ static int __nocfi __init dfroot_init(void)
         return -EINVAL;
     }
     // bypass CONFIG_STATIC_USERMODEHELPER_PATH="" overriding path to ""
-    ((struct subprocess_info *)info)->path = sh;
+    ((struct subprocess_info *)info)->path = (char *)sh;
 
     ret = umh_exec(info, UMH_WAIT_EXEC);
     pr_info("dfroot: usermodehelper_exec returned %d\n", ret);

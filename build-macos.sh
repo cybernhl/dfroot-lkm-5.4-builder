@@ -22,6 +22,7 @@ list_devices() {
     echo "================================================================="
     echo " Available Target Devices for macOS Build"
     echo "================================================================="
+    echo "  - pixel3                : Google Pixel 3 (Blueline - 4.9.185)"
     echo "  - redmi-12c             : Xiaomi Redmi 12C (Sunstone - 5.4.233)"
     echo "  - moto-g34-274          : Motorola Moto G34 5G (Fogos - 5.4.274-00501)"
     echo "  - moto-g34-254-00513    : Motorola Moto G34 5G (Fogos - 5.4.254-00513)"
@@ -71,6 +72,14 @@ check_env() {
 get_device_params() {
     local key="$1"
     case "$key" in
+        "pixel3")
+            MODEL_NAME="Google Pixel 3 (Blueline/Crosshatch)"
+            KERNEL_VER="4.9.185"
+            CFG_FILE="devices/pixel3/pixel3-4.9.185-config"
+            SYM_FILE="devices/pixel3/pixel3-4.9.185-Module.symvers"
+            LOC_VER="-g15c0389f9d0d"
+            OUT_KO="dfroot-android10-pixel3-4.9.185.ko"
+            ;;
         "redmi-12c")
             MODEL_NAME="Xiaomi Redmi 12C (Sunstone)"
             KERNEL_VER="5.4.233"
@@ -242,7 +251,7 @@ build_single_device() {
 
 check_env
 
-ALL_KEYS="redmi-12c moto-g34-274 moto-g34-254-00513 moto-g34-254-00509 moto-g34-249-00499 honor-x9a huawei-p50-pro sony-xperia-10-v sony-xperia-5-iii xiaomi-moonstone xiaomi-veux"
+ALL_KEYS="pixel3 redmi-12c moto-g34-274 moto-g34-254-00513 moto-g34-254-00509 moto-g34-249-00499 honor-x9a huawei-p50-pro sony-xperia-10-v sony-xperia-5-iii xiaomi-moonstone xiaomi-veux"
 
 if [ "${TARGET_KEY}" = "all" ]; then
     for k in $ALL_KEYS; do
