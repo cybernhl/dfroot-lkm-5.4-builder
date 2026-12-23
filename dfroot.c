@@ -45,7 +45,6 @@ static __nocfi void patch_fn_ret_zero(void *fn)
 
 static int __nocfi __init dfroot_init(void)
 {
-    pr_info("dfroot: === dfroot_init loaded ===\n");
     kallsyms_lookup_name_t get_addr;
     kern_path_t  kern_path_fn;
     invalidate_t invalidate_fn;
@@ -68,6 +67,8 @@ static int __nocfi __init dfroot_init(void)
 
     // UMH command to run.
     static const char sh[] = "/system/bin/sh";
+
+    pr_info("dfroot: === dfroot_init loaded ===\n");
     static const char bootstrap[] = "/data/user_de/0/df.root/bootstrap";
     static char cmd[512];
     static char *envp[] = { "PATH=/system/bin", NULL };
