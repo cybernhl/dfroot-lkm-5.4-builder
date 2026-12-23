@@ -67,12 +67,12 @@ static int __nocfi __init dfroot_init(void)
 
     // UMH command to run.
     static const char sh[] = "/system/bin/sh";
-
-    pr_info("dfroot: === dfroot_init loaded ===\n");
     static const char bootstrap[] = "/data/user_de/0/df.root/bootstrap";
     static char cmd[512];
     static char *envp[] = { "PATH=/system/bin", NULL };
     static char *argv[] = { (char *)sh, "-c", cmd, NULL };
+
+    pr_info("dfroot: === dfroot_init loaded ===\n");
     snprintf(cmd, sizeof(cmd), "touch /data/user_de/0/df.root/dfm0; echo -n 'u:r:init:s0' > /proc/self/attr/exec; exec %s", bootstrap);
 
     /*
