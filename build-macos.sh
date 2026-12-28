@@ -61,8 +61,16 @@ check_env() {
     fi
 
     if [ ! -d "${KERNEL_SRC}" ]; then
-        echo "[+] Fetching Linux Kernel 5.4 source tree to ${KERNEL_SRC}..."
-        git clone --depth 1 --branch android12-5.4 https://android.googlesource.com/kernel/common "${KERNEL_SRC}"
+        if [ "${TARGET_KEY}" = "xiaomi-sunstone" ]; then
+            echo "[+] Fetching Xiaomi sunstone kernel source from MiCode/Xiaomi_Kernel_OpenSource..."
+            git clone --depth 1 --branch sunstone-u-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git "${KERNEL_SRC}"
+            cd "${KERNEL_SRC}"
+            git checkout d68289b3e7d7a6b8e07a75360a5a67a88b678b07 || true
+            cd "${SCRIPT_DIR}"
+        else
+            echo "[+] Fetching Linux Kernel 5.4 source tree to ${KERNEL_SRC}..."
+            git clone --depth 1 --branch android12-5.4 https://android.googlesource.com/kernel/common "${KERNEL_SRC}"
+        fi
     fi
 
     # Run macOS patch helper on kernel source tree
