@@ -202,19 +202,22 @@ build_single_device() {
     sed -i '' "s/^VERSION = .*/VERSION = $V/" Makefile
     sed -i '' "s/^PATCHLEVEL = .*/PATCHLEVEL = $P/" Makefile
     sed -i '' "s/^SUBLEVEL = .*/SUBLEVEL = $S/" Makefile
+    touch .scmversion
 
-    # 2. Copy config and enable MODVERSIONS / LOCALVERSION
+    # 2. Copy config and enable MODVERSIONS / LOCALVERSION / CFI
     cp "${abs_cfg_file}" .config
     sed -i '' 's/^CONFIG_LTO_CLANG=y/# CONFIG_LTO_CLANG is not set/' .config
     sed -i '' 's/^CONFIG_THINLTO=y/# CONFIG_THINLTO is not set/' .config
     sed -i '' 's/^CONFIG_LTO=y/# CONFIG_LTO is not set/' .config
-    sed -i '' 's/^CONFIG_CFI_CLANG=y/# CONFIG_CFI_CLANG is not set/' .config
-    sed -i '' 's/^CONFIG_CFI_PERMISSIVE=y/# CONFIG_CFI_PERMISSIVE is not set/' .config
+    sed -i '' 's/^CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/' .config
     sed -i '' 's/^CONFIG_HEADERS_INSTALL=y/# CONFIG_HEADERS_INSTALL is not set/' .config
     sed -i '' 's/^CONFIG_UAPI_HEADER_TEST=y/# CONFIG_UAPI_HEADER_TEST is not set/' .config
     sed -i '' "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=\"${LOC_VER}\"/" .config
     sed -i '' 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
+    echo "# CONFIG_LOCALVERSION_AUTO is not set" >> .config
     echo "CONFIG_MODVERSIONS=y" >> .config
+
+    export LOCALVERSION=""
 
     local SDK_PATH=$(xcrun --show-sdk-path 2>/dev/null || echo "")
     local HOST_FLAGS="-I${HOST_INC} -D_DARWIN_C_SOURCE"
@@ -228,15 +231,15 @@ build_single_device() {
     fi
 
     # 3. Prepare Kbuild with macOS host compatibility flags
-    make ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+    make LOCALVERSION="" ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
          HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
          LLVM=1 LLVM_IAS=1 olddefconfig
 
-    make ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+    make LOCALVERSION="" ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
          HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
          LLVM=1 LLVM_IAS=1 prepare0
 
-    make ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+    make LOCALVERSION="" ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
          HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
          LLVM=1 LLVM_IAS=1 modules_prepare
 
