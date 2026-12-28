@@ -1,5 +1,4 @@
 /*
-/*
  * Compatibility ELF Header for macOS (Darwin) Host Kbuild
  *
  * This header provides Linux-compatible ELF data structures and definitions
@@ -93,6 +92,7 @@ typedef struct {
 #define ELFDATA2MSB   2
 
 #define EI_VERSION    6
+#define EV_CURRENT    1
 
 /* e_type Constants */
 #define ET_NONE   0
@@ -103,7 +103,14 @@ typedef struct {
 
 /* e_machine Constants */
 #define EM_NONE        0
+#define EM_386         3
+#define EM_PARISC      15
+#define EM_PPC         20
+#define EM_PPC64       21
+#define EM_S390        22
 #define EM_ARM         40
+#define EM_MIPS        8
+#define EM_X86_64      62
 #define EM_AARCH64     183
 
 /* Section Header */
@@ -135,18 +142,28 @@ typedef struct {
 } Elf64_Shdr;
 
 /* sh_type Constants */
-#define SHT_NULL     0
-#define SHT_PROGBITS 1
-#define SHT_SYMTAB   2
-#define SHT_STRTAB   3
-#define SHT_RELA     4
-#define SHT_HASH     5
-#define SHT_DYNAMIC  6
-#define SHT_NOTE     7
-#define SHT_NOBITS   8
-#define SHT_REL      9
-#define SHT_SHLIB    10
-#define SHT_DYNSYM   11
+#define SHT_NULL         0
+#define SHT_PROGBITS     1
+#define SHT_SYMTAB       2
+#define SHT_STRTAB       3
+#define SHT_RELA         4
+#define SHT_HASH         5
+#define SHT_DYNAMIC      6
+#define SHT_NOTE         7
+#define SHT_NOBITS       8
+#define SHT_REL          9
+#define SHT_SHLIB        10
+#define SHT_DYNSYM       11
+#define SHT_SYMTAB_SHNDX 18
+
+/* sh_flags Constants */
+#define SHF_WRITE        (1 << 0)
+#define SHF_ALLOC        (1 << 1)
+#define SHF_EXECINSTR    (1 << 2)
+#define SHF_MERGE        (1 << 4)
+#define SHF_STRINGS      (1 << 5)
+#define SHF_INFO_LINK    (1 << 6)
+#define SHF_LINK_ORDER   (1 << 7)
 
 /* Symbol Table Entry */
 typedef struct {
@@ -168,6 +185,9 @@ typedef struct {
 } Elf64_Sym;
 
 #define SHN_UNDEF     0
+#define SHN_LORESERVE 0xff00
+#define SHN_HIRESERVE 0xffff
+#define SHN_XINDEX    0xffff
 #define SHN_ABS       0xfff1
 #define SHN_COMMON    0xfff2
 
@@ -219,6 +239,23 @@ typedef struct {
 
 #define ELF64_R_SYM(i)    ((i) >> 32)
 #define ELF64_R_TYPE(i)   ((i) & 0xffffffffL)
+#define ELF64_R_INFO(sym, type) (((uint64_t)(sym) << 32) + (uint64_t)(type))
+#define ELF32_R_INFO(sym, type) (((uint32_t)(sym) << 8) + (uint8_t)(type))
+
+#define R_386_NONE      0
+#define R_386_32        1
+#define R_386_PC32      2
+
+#define R_ARM_NONE      0
+#define R_ARM_PC24      1
+#define R_ARM_ABS32     2
+
+#define R_MIPS_NONE     0
+#define R_MIPS_16       1
+#define R_MIPS_32       2
+#define R_MIPS_26       4
+#define R_MIPS_HI16     5
+#define R_MIPS_LO16     6
 
 /* AArch64 Relocations */
 #define R_AARCH64_NONE      0

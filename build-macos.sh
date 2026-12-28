@@ -205,18 +205,40 @@ build_single_device() {
 
     # 2. Copy config and enable MODVERSIONS / LOCALVERSION
     cp "${abs_cfg_file}" .config
+    sed -i '' 's/^CONFIG_LTO_CLANG=y/# CONFIG_LTO_CLANG is not set/' .config
+    sed -i '' 's/^CONFIG_THINLTO=y/# CONFIG_THINLTO is not set/' .config
+    sed -i '' 's/^CONFIG_LTO=y/# CONFIG_LTO is not set/' .config
+    sed -i '' 's/^CONFIG_CFI_CLANG=y/# CONFIG_CFI_CLANG is not set/' .config
+    sed -i '' 's/^CONFIG_CFI_PERMISSIVE=y/# CONFIG_CFI_PERMISSIVE is not set/' .config
+    sed -i '' 's/^CONFIG_HEADERS_INSTALL=y/# CONFIG_HEADERS_INSTALL is not set/' .config
+    sed -i '' 's/^CONFIG_UAPI_HEADER_TEST=y/# CONFIG_UAPI_HEADER_TEST is not set/' .config
     sed -i '' "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=\"${LOC_VER}\"/" .config
     sed -i '' 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
     echo "CONFIG_MODVERSIONS=y" >> .config
 
-    # 3. Prepare Kbuild with macOS host compatibility flags
-    make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
-         HOSTCFLAGS="-I${HOST_INC} -D_DARWIN_C_SOURCE -Duuid_t=kernel_uuid_t" \
-         LLVM=1 olddefconfig
+    local SDK_PATH=$(xcrun --show-sdk-path 2>/dev/null || echo "")
+    local HOST_FLAGS="-I${HOST_INC} -D_DARWIN_C_SOURCE"
+    if [ -n "${SDK_PATH}" ]; then
+        HOST_FLAGS="-isysroot ${SDK_PATH} ${HOST_FLAGS}"
+    fi
 
-    make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
-         HOSTCFLAGS="-I${HOST_INC} -D_DARWIN_C_SOURCE -Duuid_t=kernel_uuid_t" \
-         LLVM=1 modules_prepare
+    local NDK_CLANG=$(find /Users/neo.chang/Library/Android/sdk/ndk -name "aarch64-linux-android31-clang" 2>/dev/null | head -1)
+    if [ -z "${NDK_CLANG}" ]; then
+        NDK_CLANG="clang --target=aarch64-linux-gnu"
+    fi
+
+    # 3. Prepare Kbuild with macOS host compatibility flags
+    make ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+         HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
+         LLVM=1 LLVM_IAS=1 olddefconfig
+
+    make ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+         HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
+         LLVM=1 LLVM_IAS=1 prepare0
+
+    make ARCH=arm64 CC="${NDK_CLANG}" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+         HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
+         LLVM=1 LLVM_IAS=1 modules_prepare
 
     # 4. Place Module.symvers
     if [ -f "${abs_sym_file}" ]; then
@@ -226,10 +248,10 @@ build_single_device() {
 
     # 5. Compile DFRoot LKM
     cd "${SCRIPT_DIR}"
-    make -C "${KERNEL_SRC}" M="${SCRIPT_DIR}" ARCH=arm64 CC=clang \
+    make -C "${KERNEL_SRC}" M="${SCRIPT_DIR}" ARCH=arm64 CC="${NDK_CLANG}" \
          CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
-         HOSTCFLAGS="-I${HOST_INC} -D_DARWIN_C_SOURCE -Duuid_t=kernel_uuid_t" \
-         LLVM=1 modules
+         HOSTCC="/usr/bin/clang" HOSTCFLAGS="${HOST_FLAGS}" \
+         LLVM=1 LLVM_IAS=1 modules
 
     # 6. Align Symbol CRCs
     if [ -f "${abs_sym_file}" ]; then
