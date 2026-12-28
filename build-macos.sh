@@ -28,6 +28,7 @@ list_devices() {
     echo "  - moto-g34-254-00513    : Motorola Moto G34 5G (Fogos - 5.4.254-00513)"
     echo "  - moto-g34-254-00509    : Motorola Moto G34 5G (Fogos - 5.4.254-00509)"
     echo "  - moto-g34-249-00499    : Motorola Moto G34 5G (Fogos - 5.4.249-00499)"
+    echo "  - moto-g34-17303        : Motorola Moto G34 5G (Fogos - 5.4.295-17303 Android 15)"
     echo "  - honor-x9a             : HONOR X9a 5G (RMO-NX1 - 5.4.274)"
     echo "  - huawei-p50-pro        : HUAWEI P50 Pro (JAD-AL80 - 5.4.86)"
     echo "  - sony-xperia-10-v      : Sony Xperia 10 V (SO-52D - 5.4.295)"
@@ -127,6 +128,14 @@ get_device_params() {
             SYM_FILE="devices/moto-g34/moto-g34-5.4.249-moto-00499-Module.symvers"
             LOC_VER="-moto-00499-gf626da1d0f69"
             OUT_KO="dfroot-android14-motog34-5.4.249-00499.ko"
+            ;;
+        "moto-g34-17303")
+            MODEL_NAME="Motorola Moto G34 5G (Fogos - 5.4.295-17303 Android 15)"
+            KERNEL_VER="5.4.295"
+            CFG_FILE="devices/moto-g34/5.4.295-moto-17303/fogos-5.4.295-moto-17303-g0a798237fb53-config"
+            SYM_FILE="devices/moto-g34/5.4.295-moto-17303/moto-g34-5.4.295-moto-17303-Module.symvers"
+            LOC_VER="-moto-17303-g0a798237fb53"
+            OUT_KO="dfroot-android15-motog34-5.4.295.ko"
             ;;
         "honor-x9a")
             MODEL_NAME="HONOR X9a 5G (RMO-NX1)"
@@ -284,7 +293,7 @@ build_single_device() {
 
 check_env
 
-ALL_KEYS="pixel3 xiaomi-sunstone moto-g34-274 moto-g34-254-00513 moto-g34-254-00509 moto-g34-249-00499 honor-x9a huawei-p50-pro sony-xperia-10-v sony-xperia-5-iii xiaomi-moonstone xiaomi-veux"
+ALL_KEYS="pixel3 xiaomi-sunstone moto-g34-274 moto-g34-254-00513 moto-g34-254-00509 moto-g34-249-00499 moto-g34-17303 honor-x9a huawei-p50-pro sony-xperia-10-v sony-xperia-5-iii xiaomi-moonstone xiaomi-veux"
 
 if [ "${TARGET_KEY}" = "all" ]; then
     for k in $ALL_KEYS; do
