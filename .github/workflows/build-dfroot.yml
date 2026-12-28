@@ -49,6 +49,7 @@ jobs:
       - name: Apply Device Kernel Configuration & Prepare Kbuild (Module.symvers)
         run: |
           cd /tmp/linux-4.9
+          touch .scmversion
           KVER="${{ matrix.kernel_version }}"
           V=$(echo $KVER | cut -d. -f1)
           P=$(echo $KVER | cut -d. -f2)
@@ -62,11 +63,13 @@ jobs:
           sed -i 's/^CONFIG_LTO_CLANG=y/# CONFIG_LTO_CLANG is not set/' .config
           sed -i 's/^CONFIG_THINLTO=y/# CONFIG_THINLTO is not set/' .config
           sed -i 's/^CONFIG_LTO=y/# CONFIG_LTO is not set/' .config
+          sed -i 's/^CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/' .config
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
           sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
+          echo "# CONFIG_LOCALVERSION_AUTO is not set" >> .config
           echo "CONFIG_MODVERSIONS=y" >> .config
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1 olddefconfig
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1 modules_prepare
+          make LOCALVERSION="" ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1 olddefconfig
+          make LOCALVERSION="" ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1 modules_prepare
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
             cp ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-4.9/Module.symvers
@@ -75,7 +78,7 @@ jobs:
       - name: Compile DFRoot LKM Module & Align Symbol CRCs
         run: |
           cd ${{ github.workspace }}
-          make -C /tmp/linux-4.9 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1 modules
+          make -C /tmp/linux-4.9 M=$(pwd) LOCALVERSION="" ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1 modules
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Aligning symbol CRCs with ${{ matrix.symvers_file }}..."
             python3 scripts/patch_symvers.py dfroot.ko ${{ github.workspace }}/${{ matrix.symvers_file }}
@@ -214,6 +217,7 @@ jobs:
       - name: Apply Device Kernel Configuration & Prepare Kbuild (Module.symvers)
         run: |
           cd /tmp/linux-5.4
+          touch .scmversion
           KVER="${{ matrix.kernel_version }}"
           V=$(echo $KVER | cut -d. -f1)
           P=$(echo $KVER | cut -d. -f2)
@@ -226,13 +230,13 @@ jobs:
           sed -i 's/^CONFIG_LTO_CLANG=y/# CONFIG_LTO_CLANG is not set/' .config
           sed -i 's/^CONFIG_THINLTO=y/# CONFIG_THINLTO is not set/' .config
           sed -i 's/^CONFIG_LTO=y/# CONFIG_LTO is not set/' .config
-          sed -i 's/^CONFIG_CFI_CLANG=y/# CONFIG_CFI_CLANG is not set/' .config
-          sed -i 's/^CONFIG_CFI_PERMISSIVE=y/# CONFIG_CFI_PERMISSIVE is not set/' .config
+          sed -i 's/^CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/' .config
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="${{ matrix.localversion }}"/' .config
           sed -i 's/^# CONFIG_MODVERSIONS is not set/CONFIG_MODVERSIONS=y/' .config
+          echo "# CONFIG_LOCALVERSION_AUTO is not set" >> .config
           echo "CONFIG_MODVERSIONS=y" >> .config
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
-          make ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
+          make LOCALVERSION="" ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 olddefconfig
+          make LOCALVERSION="" ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules_prepare
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Applying stock Module.symvers from ${{ matrix.symvers_file }}..."
             cp ${{ github.workspace }}/${{ matrix.symvers_file }} /tmp/linux-5.4/Module.symvers
@@ -241,7 +245,7 @@ jobs:
       - name: Compile DFRoot LKM Module & Align Symbol CRCs
         run: |
           cd ${{ github.workspace }}
-          make -C /tmp/linux-5.4 M=$(pwd) ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
+          make -C /tmp/linux-5.4 M=$(pwd) LOCALVERSION="" ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 modules
           if [ -n "${{ matrix.symvers_file }}" ] && [ -f "${{ github.workspace }}/${{ matrix.symvers_file }}" ]; then
             echo "Aligning symbol CRCs with ${{ matrix.symvers_file }}..."
             python3 scripts/patch_symvers.py dfroot.ko ${{ github.workspace }}/${{ matrix.symvers_file }}
