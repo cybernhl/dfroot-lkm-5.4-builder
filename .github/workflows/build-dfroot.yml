@@ -146,6 +146,14 @@ jobs:
             symvers_file: "devices/moto-g34/moto-g34-5.4.249-moto-00499-Module.symvers"
             localversion: "-moto-00499-gf626da1d0f69"
             output_ko: "dfroot-android14-motog34-5.4.249-00499.ko"
+          - device: moto-g34-17303
+            model_name: "Motorola Moto G34 5G (Fogos - 5.4.295-17303 Android 15)"
+            kernel_version: "5.4.295"
+            kernel_tag: "v5.4.295"
+            config_file: "devices/moto-g34/5.4.295-moto-17303/fogos-5.4.295-moto-17303-g0a798237fb53-config"
+            symvers_file: "devices/moto-g34/5.4.295-moto-17303/moto-g34-5.4.295-moto-17303-Module.symvers"
+            localversion: "-moto-17303-g0a798237fb53"
+            output_ko: "dfroot-android15-motog34-5.4.295.ko"
           - device: honor-x9a
             model_name: "HONOR X9a 5G (RMO-NX1)"
             kernel_version: "5.4.274"
