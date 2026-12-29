@@ -267,6 +267,32 @@ jobs:
               -R .hyp.patchable_function_entries -R .hyp.data \
               dfroot.ko ${{ github.workspace }}/bin/${{ matrix.output_ko }}
           ls -la ${{ github.workspace }}/bin/
+          python3 - <<'PYEOF'
+          import struct, sys
+          ko = "${{ github.workspace }}/bin/${{ matrix.output_ko }}"
+          expected = "${{ matrix.kernel_version }}${{ matrix.localversion }} SMP preempt mod_unload modversions aarch64"
+          data = open(ko, "rb").read()
+          e_shoff = struct.unpack_from("<Q", data, 0x28)[0]
+          e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHH", data, 0x3A)
+          def shdr(i):
+              o = e_shoff + i * e_shentsize
+              name, = struct.unpack_from("<I", data, o)
+              off, size = struct.unpack_from("<QQ", data, o + 0x18)
+              return name, off, size
+          _, shstr_off, shstr_size = shdr(e_shstrndx)
+          shstr = data[shstr_off:shstr_off + shstr_size]
+          vermagic = ""
+          for i in range(e_shnum):
+              name, off, size = shdr(i)
+              nm = shstr[name:shstr.find(b"\x00", name)].decode("ascii", "ignore")
+              if nm == ".modinfo":
+                  for item in data[off:off + size].split(b"\x00"):
+                      if item.startswith(b"vermagic="):
+                          vermagic = item[len("vermagic="):].decode("ascii", "ignore")
+          print(f"vermagic: {vermagic!r}\nexpected: {expected!r}")
+          if vermagic != expected:
+              sys.exit("::error::vermagic mismatch - refusing to publish wrong LKM")
+          PYEOF
 
       - name: Upload Kernel Module Artifact
         uses: actions/upload-artifact@v4

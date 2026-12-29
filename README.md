@@ -12,7 +12,7 @@ Automated build system and source repository for compiling `dfroot` Loadable Ker
 | **Motorola Moto G34 5G (5.4.254-00513)** | `fogos` / `XT2363-3` | `5.4.254-moto-00513-g0ce9abe20871` | `dfroot-android14-motog34-5.4.254-00513.ko` | Active (Boot.img CRC Dumped) |
 | **Motorola Moto G34 5G (5.4.254-00509)** | `fogos` / `XT2363-3` | `5.4.254-moto-00509-g37ced30109f0` | `dfroot-android14-motog34-5.4.254-00509.ko` | Active (Real IKCONFIG & Boot.img CRC Dumped) |
 | **Motorola Moto G34 5G (5.4.249-00499)** | `fogos` / `XT2363-3` | `5.4.249-moto-00499-gf626da1d0f69` | `dfroot-android14-motog34-5.4.249-00499.ko` | Active (Real IKCONFIG & Boot.img CRC Dumped) |
-| **HONOR X9a 5G** | `RMO-NX1` | `5.4.274-qgki-g6bced53b6b8b` | `dfroot-honor-x9a-5.4.274.ko` | Active (Real Device Config Dumped) |
+| **HONOR X9a 5G** | `RMO-NX1` | `5.4.274-qgki-g6bced53b6b8b` | `dfroot-honor-x9a-5.4.274.ko` | Active (Real Config & Stock vmlinux `__kcrctab` Dumped; `MODULE_SIG_FORCE=y` blocks unsigned load) |
 | **HUAWEI P50 Pro** | `JAD-AL80` | `5.4.86-qgki-g25655b54fb05-dirty` | `dfroot-huawei-p50-pro-5.4.86.ko` | Active (Reconstructed Config/Symvers) |
 | **Sony Xperia 10 V** | `SO-52D` / `pdx235` | `5.4.295-qgki-g1da550e1d37c` | `dfroot-sony-xperia-10-v-5.4.295.ko` | Active (Reconstructed Config/Symvers) |
 | **Sony Xperia 5 III** | `SOG05` / `pdx214` | `5.4.210-qgki-g55a0c74ba38a` | `dfroot-sony-xperia-5-iii-5.4.210.ko` | Active (Reconstructed Config/Symvers) |
